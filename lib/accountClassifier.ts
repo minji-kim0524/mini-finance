@@ -40,16 +40,19 @@ const assetKeywords = [
   '감가상각누계액',
 ];
 
-// 부채: ASSET 이후, REVENUE 이전에 체크
+// 미지급·선수 계정: '급여', '임대료' 등 다른 분류의 키워드가 섞여 있어 가장 먼저 체크
+const accruedLiabilityKeywords = [
+  '미지급', '선수금', '선수수익', '선수임대', '선수이자',
+];
+
+// 부채: '매입'(cogs)이 포함된 계정이 있어 COGS 이전에 체크
 const liabilityKeywords = [
   // 매입채무
   '매입채무', '지급어음', '외상매입금',
-  // 미지급
-  '미지급금', '미지급비용',
-  // 선수·예수
-  '선수금', '예수금', '부가세예수금',
+  // 예수
+  '예수금', '부가세예수금',
   // 차입금·사채
-  '단기차입금', '장기차입금', '유동성장기부채', '사채',
+  '차입금', '유동성장기부채', '사채',
   // 충당부채 (퇴직급여 expense보다 먼저 잡아야 함)
   '퇴직급여충당부채', '퇴직충당금', '충당부채',
   // 임대보증금 (임차보증금과 구분)
@@ -62,15 +65,19 @@ const equityKeywords = [
   '기타포괄손익', '자기주식',
 ];
 
+// 영업외손익: '사채'(부채), '수수료'(판관비) 등이 포함된 계정이 있어 해당 분류보다 먼저 체크
 const nonOpIncomeKeywords = [
   '이자수익', '배당수익', '배당금수익',
+  '수수료수익', '임대수익', '임대료수익',
   '외환차익', '외화환산이익',
   '유가증권처분이익', '투자자산처분이익', '유형자산처분이익',
+  '대손충당금환입', '법인세환급',
+  '사채상환이익', '보험차익', '자산수증이익', '채무면제이익',
   '잡이익', '잡수입',
 ];
 
 const nonOpExpenseKeywords = [
-  '이자비용', '금융비용', '사채이자',
+  '이자비용', '금융비용', '사채이자', '차입금이자',
   '기부금',
   '외환차손', '외화환산손실',
   '유가증권처분손실', '투자자산처분손실', '유형자산처분손실',
@@ -79,7 +86,7 @@ const nonOpExpenseKeywords = [
 
 const revenueKeywords = [
   '매출액', '상품매출', '제품매출', '공사매출', '분양매출', '매출',
-  '용역수익', '서비스수익', '임대수익', '임대료수익',
+  '용역수익', '서비스수익',
   '로열티수익', '수강료수익', '수탁수익',
   '영업수익', '공사수익', '도급수익',
   '수입',
@@ -108,13 +115,15 @@ const expenseKeywords = [
 ];
 
 export function ClassifyAccount(account: string): AccountType {
+  if (accruedLiabilityKeywords.some((kw) => account.includes(kw))) return 'liability';
+  // '임대료'는 정확히 일치할 때만 수익 ('지급임대료' 등 비용 계정 제외)
+  if (account.trim() === '임대료' || nonOpIncomeKeywords.some((kw) => account.includes(kw))) return 'non_op_income';
+  if (nonOpExpenseKeywords.some((kw) => account.includes(kw))) return 'non_op_expense';
+  if (liabilityKeywords.some((kw) => account.includes(kw))) return 'liability';
   if (mfgCostKeywords.some((kw) => account.includes(kw))) return 'mfg_cost';
   if (cogsKeywords.some((kw) => account.includes(kw))) return 'cogs';
   if (assetKeywords.some((kw) => account.includes(kw))) return 'asset';
-  if (liabilityKeywords.some((kw) => account.includes(kw))) return 'liability';
   if (equityKeywords.some((kw) => account.includes(kw))) return 'equity';
-  if (nonOpIncomeKeywords.some((kw) => account.includes(kw))) return 'non_op_income';
-  if (nonOpExpenseKeywords.some((kw) => account.includes(kw))) return 'non_op_expense';
   if (revenueKeywords.some((kw) => account.includes(kw))) return 'revenue';
   if (expenseKeywords.some((kw) => account.includes(kw))) return 'expense';
   return 'other';

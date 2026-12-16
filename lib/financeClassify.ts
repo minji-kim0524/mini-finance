@@ -1,7 +1,7 @@
 import type { AccountType } from "@/types/finance";
 
 const currentAssetKw = ['현금', '보통예금', '당좌예금', '정기예금', '정기적금', '외화예금', '매출채권', '받을어음', '외상매출금', '미수금', '미수수익', '선급금', '선급비용', '단기대여금', '재고자산', '재공품', '저장품'];
-const currentLiabilityKw = ['매입채무', '지급어음', '외상매입금', '미지급금', '미지급비용', '선수금', '예수금', '부가세예수금', '단기차입금', '유동성장기부채'];
+const currentLiabilityKw = ['매입채무', '지급어음', '외상매입금', '미지급', '선수금', '선수수익', '선수임대', '선수이자', '예수금', '부가세예수금', '단기차입금', '(단기)차입금', '유동성장기부채'];
 
 export function SubClassify(account: string, type: 'asset' | 'liability'): 'current' | 'non_current' {
   const kws = type === 'asset' ? currentAssetKw : currentLiabilityKw;
