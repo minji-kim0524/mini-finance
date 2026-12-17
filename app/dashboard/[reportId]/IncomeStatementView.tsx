@@ -3,18 +3,19 @@
 import { useMemo } from "react";
 import type { FinanceRow } from "@/types/finance";
 import { GroupByAccount, Sum, GetAmount } from "@/lib/financeAggregation";
+import { IsCogs } from "@/lib/aggregator";
 import { SectionRow, SubtotalRow, AccountRow, EmptyState } from "./FinanceTableRows";
 import StatementCard from "./StatementCard";
 
 export default function IncomeStatementView({ rows, compareRows }: { rows: FinanceRow[]; compareRows?: FinanceRow[] }) {
   const revenue    = useMemo(() => GroupByAccount(rows.filter(r => r.type === "revenue")),        [rows]);
-  const cogs       = useMemo(() => GroupByAccount(rows.filter(r => r.type === "cogs")),           [rows]);
+  const cogs       = useMemo(() => GroupByAccount(rows.filter(r => IsCogs(r.type))),             [rows]);
   const expenses   = useMemo(() => GroupByAccount(rows.filter(r => r.type === "expense")),        [rows]);
   const nonOpInc   = useMemo(() => GroupByAccount(rows.filter(r => r.type === "non_op_income")),  [rows]);
   const nonOpExp   = useMemo(() => GroupByAccount(rows.filter(r => r.type === "non_op_expense")), [rows]);
 
   const cRevenue  = useMemo(() => compareRows ? GroupByAccount(compareRows.filter(r => r.type === "revenue"))        : null, [compareRows]);
-  const cCogs     = useMemo(() => compareRows ? GroupByAccount(compareRows.filter(r => r.type === "cogs"))           : null, [compareRows]);
+  const cCogs     = useMemo(() => compareRows ? GroupByAccount(compareRows.filter(r => IsCogs(r.type)))             : null, [compareRows]);
   const cExpenses = useMemo(() => compareRows ? GroupByAccount(compareRows.filter(r => r.type === "expense"))        : null, [compareRows]);
   const cNonOpInc = useMemo(() => compareRows ? GroupByAccount(compareRows.filter(r => r.type === "non_op_income"))  : null, [compareRows]);
   const cNonOpExp = useMemo(() => compareRows ? GroupByAccount(compareRows.filter(r => r.type === "non_op_expense")) : null, [compareRows]);

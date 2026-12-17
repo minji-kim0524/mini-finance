@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import type { FinanceRow, AccountType, PLSummary } from "@/types/finance";
-import { CalcPLSummary } from "@/lib/aggregator";
+import { CalcPLSummary, IsCogs, plTypes } from "@/lib/aggregator";
 import { FormatKRW } from "@/lib/format";
 import { GroupByAccount } from "@/lib/financeAggregation";
 import { EmptyState } from "./FinanceTableRows";
@@ -19,8 +19,6 @@ const summaryLabels: { key: keyof PLSummary; label: string; type?: AccountType; 
   { key: "netIncome",         label: "당기순이익",  separator: true },
 ];
 
-const plTypes: AccountType[] = ["revenue", "cogs", "expense", "non_op_income", "non_op_expense"];
-
 export default function DashboardView({ rows }: { rows: FinanceRow[] }) {
   const plRows = rows.filter(r => plTypes.includes(r.type));
   const summary = plRows.length > 0 ? CalcPLSummary(plRows) : null;
@@ -28,8 +26,9 @@ export default function DashboardView({ rows }: { rows: FinanceRow[] }) {
   const breakdown = useMemo(() => {
     const map = new Map<AccountType, Map<string, number>>();
     for (const row of plRows) {
-      if (!map.has(row.type)) map.set(row.type, new Map());
-      const inner = map.get(row.type)!;
+      const type = IsCogs(row.type) ? "cogs" : row.type;
+      if (!map.has(type)) map.set(type, new Map());
+      const inner = map.get(type)!;
       inner.set(row.account, (inner.get(row.account) ?? 0) + row.amount);
     }
     return map;

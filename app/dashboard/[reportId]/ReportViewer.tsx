@@ -5,6 +5,7 @@ import { useReactToPrint } from "react-to-print";
 import { useParams } from "next/navigation";
 import type { FinanceRow, AccountType } from "@/types/finance";
 import { ExportIncomeStatement, ExportBalanceSheet, ExportMfgCostStatement } from "@/lib/reportExcelExport";
+import { NormalizeCostSign } from "@/lib/financeAggregation";
 import ReportToolbar, { type Tab } from "./ReportToolbar";
 import CompareSelector from "./CompareSelector";
 import DashboardView from "./DashboardView";
@@ -32,6 +33,10 @@ export default function ReportViewer({ rows: initialRows, reportName, otherRepor
     () => rows.some(r => r.type === "asset" || r.type === "liability" || r.type === "equity"),
     [rows]
   );
+
+  // 화면·엑셀에는 비용 부호를 통일한 행을 사용 (rows는 저장된 원본)
+  const viewRows = useMemo(() => NormalizeCostSign(rows), [rows]);
+  const viewCompareRows = useMemo(() => compareRows ? NormalizeCostSign(compareRows) : undefined, [compareRows]);
 
   const hasMfgCost = useMemo(() => rows.some(r => r.type === "mfg_cost"), [rows]);
 
@@ -90,9 +95,9 @@ export default function ReportViewer({ rows: initialRows, reportName, otherRepor
 
   async function HandleExcelExport() {
     const name = reportName.replace(/\.(xlsx|xls)$/i, "");
-    if (tab === "income")   await ExportIncomeStatement(rows, name);
-    if (tab === "balance")  await ExportBalanceSheet(rows, name);
-    if (tab === "mfg_cost") await ExportMfgCostStatement(rows, name);
+    if (tab === "income")   await ExportIncomeStatement(viewRows, name);
+    if (tab === "balance")  await ExportBalanceSheet(viewRows, name);
+    if (tab === "mfg_cost") await ExportMfgCostStatement(viewRows, name);
   }
 
   const isStatementTab = tab === "income" || tab === "balance" || tab === "mfg_cost";
@@ -119,15 +124,15 @@ export default function ReportViewer({ rows: initialRows, reportName, otherRepor
         />
       )}
 
-      {tab === "dashboard" && <DashboardView rows={rows} />}
+      {tab === "dashboard" && <DashboardView rows={viewRows} />}
 
       <div ref={printRef} role="region" aria-label="재무제표">
-        {tab === "income"   && <IncomeStatementView rows={rows} compareRows={compareRows ?? undefined} />}
-        {tab === "balance"  && <BalanceSheetView rows={rows} compareRows={compareRows ?? undefined} />}
-        {tab === "mfg_cost" && <MfgCostView rows={rows} compareRows={compareRows ?? undefined} />}
+        {tab === "income"   && <IncomeStatementView rows={viewRows} compareRows={viewCompareRows} />}
+        {tab === "balance"  && <BalanceSheetView rows={viewRows} compareRows={viewCompareRows} />}
+        {tab === "mfg_cost" && <MfgCostView rows={viewRows} compareRows={viewCompareRows} />}
       </div>
 
-      {tab === "classify" && <ClassifyView rows={rows} onReclassify={HandleReclassify} />}
+      {tab === "classify" && <ClassifyView rows={viewRows} onReclassify={HandleReclassify} />}
     </div>
   );
 }

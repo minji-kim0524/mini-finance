@@ -1,6 +1,7 @@
 import type { FinanceRow } from "@/types/finance";
 import { GroupByAccount, Sum } from "@/lib/financeAggregation";
 import { SubClassify, SubClassifyMfgCost } from "@/lib/financeClassify";
+import { IsCogs } from "@/lib/aggregator";
 
 type Row = (string | number | null)[];
 type XLSXModule = typeof import("xlsx");
@@ -14,7 +15,7 @@ function MakeSheet(XLSX: XLSXModule, data: Row[], colWidths: number[]) {
 export async function ExportIncomeStatement(rows: FinanceRow[], filename: string) {
   const XLSX = await import("xlsx");
   const revenue  = GroupByAccount(rows.filter(r => r.type === "revenue"));
-  const cogs     = GroupByAccount(rows.filter(r => r.type === "cogs"));
+  const cogs     = GroupByAccount(rows.filter(r => IsCogs(r.type)));
   const expenses = GroupByAccount(rows.filter(r => r.type === "expense"));
   const nonOpInc = GroupByAccount(rows.filter(r => r.type === "non_op_income"));
   const nonOpExp = GroupByAccount(rows.filter(r => r.type === "non_op_expense"));

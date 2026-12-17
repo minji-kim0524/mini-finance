@@ -12,8 +12,9 @@ import Link from "next/link";
 import type { FinanceRow, Report } from "@/types/finance";
 import {
   GroupByMonth, GroupByQuarter, GroupBySemiAnnual, GroupByYear,
-  BuildPredictSeries,
+  BuildPredictSeries, plTypes,
 } from "@/lib/aggregator";
+import { NormalizeCostSign } from "@/lib/financeAggregation";
 import { UseTheme } from "@/components/ThemeProvider";
 import { FormatKRW, FormatDate, TooltipFmt } from "@/lib/format";
 import {
@@ -72,7 +73,7 @@ export default function AnalyticsDashboard({
   }
 
   const plRows = useMemo(
-    () => rows.filter((r) => ["revenue","cogs","expense","non_op_income","non_op_expense"].includes(r.type)),
+    () => NormalizeCostSign(rows).filter((r) => plTypes.includes(r.type)),
     [rows],
   );
 

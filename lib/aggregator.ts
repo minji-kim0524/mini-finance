@@ -1,10 +1,19 @@
-import type { FinanceRow, MonthlyData, PLSummary } from '@/types/finance';
+import type { AccountType, FinanceRow, MonthlyData, PLSummary } from '@/types/finance';
+import { NormalizeCostSign } from '@/lib/financeAggregation';
+
+// 손익 계산에 포함되는 분류
+export const plTypes: AccountType[] = ['revenue', 'cogs', 'mfg_cost', 'expense', 'non_op_income', 'non_op_expense'];
+
+// 제조원가는 손익계산서에서 매출원가에 포함
+export function IsCogs(type: AccountType): boolean {
+  return type === 'cogs' || type === 'mfg_cost';
+}
 
 function Accumulate(map: Map<string, MonthlyData>, key: string, row: FinanceRow) {
   if (!map.has(key)) map.set(key, { month: key, revenue: 0, cogs: 0, expense: 0 });
   const entry = map.get(key)!;
   if (row.type === 'revenue') entry.revenue += row.amount;
-  else if (row.type === 'cogs') entry.cogs += row.amount;
+  else if (IsCogs(row.type)) entry.cogs += row.amount;
   else if (row.type === 'expense') entry.expense += row.amount;
 }
 
@@ -115,9 +124,9 @@ export function CalcPLSummary(rows: FinanceRow[]): PLSummary {
   let totalNonOpIncome = 0;
   let totalNonOpExpense = 0;
 
-  for (const row of rows) {
+  for (const row of NormalizeCostSign(rows)) {
     if (row.type === 'revenue') totalRevenue += row.amount;
-    else if (row.type === 'cogs') totalCogs += row.amount;
+    else if (IsCogs(row.type)) totalCogs += row.amount;
     else if (row.type === 'expense') totalExpense += row.amount;
     else if (row.type === 'non_op_income') totalNonOpIncome += row.amount;
     else if (row.type === 'non_op_expense') totalNonOpExpense += row.amount;
