@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { UpgradeBanner } from "@/app/utils/ReportCards";
-import type { FinanceRow } from "@/types/finance";
 import { GetUser, GetSubscription, CreateClient } from "@/lib/supabase/server";
+import { FetchReportRows } from "@/lib/fetchReportRows";
 import DashboardChart from "./DashboardChart";
 
 export default async function DashboardPage() {
@@ -58,12 +58,7 @@ export default async function DashboardPage() {
   // 리포트 있음 → 최근 리포트의 행 데이터 조회 후 차트 렌더링
   const atLimit = plan === "free" && reports.length >= 3;
   const mostRecent = reports[0];
-  const { data: rows } = await supabase
-    .from("finance_rows")
-    .select("date, account, amount, type")
-    .eq("report_id", mostRecent.id)
-    .eq("user_id", user.id)
-    .order("date", { ascending: true });
+  const { rows } = await FetchReportRows(supabase, mostRecent.id, user.id);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -83,7 +78,7 @@ export default async function DashboardPage() {
       {atLimit && <UpgradeBanner />}
       <DashboardChart
         reports={reports}
-        initialRows={(rows ?? []) as FinanceRow[]}
+        initialRows={rows}
         initialReportId={mostRecent.id}
         plan={plan}
       />

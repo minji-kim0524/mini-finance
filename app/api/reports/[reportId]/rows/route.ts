@@ -1,4 +1,5 @@
 import { CreateClient } from "@/lib/supabase/server";
+import { FetchReportRows } from "@/lib/fetchReportRows";
 import { NextResponse } from "next/server";
 
 export async function GET(
@@ -10,13 +11,7 @@ export async function GET(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { data, error } = await supabase
-    .from("finance_rows")
-    .select("date, account, amount, type")
-    .eq("report_id", reportId)
-    .eq("user_id", user.id)
-    .order("date", { ascending: true });
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ rows: data ?? [] });
+  const { rows, error } = await FetchReportRows(supabase, reportId, user.id);
+  if (error) return NextResponse.json({ error }, { status: 500 });
+  return NextResponse.json({ rows });
 }

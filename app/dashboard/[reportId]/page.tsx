@@ -1,9 +1,9 @@
 import { CreateClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import type { FinanceRow } from "@/types/finance";
 import ReportViewer from "./ReportViewer";
 import { FormatDate } from "@/lib/format";
+import { FetchReportRows } from "@/lib/fetchReportRows";
 
 export default async function ReportDashboardPage({
   params,
@@ -24,13 +24,8 @@ export default async function ReportDashboardPage({
 
   if (!report) redirect("/dashboard");
 
-  const [{ data: rows }, { data: allReports }] = await Promise.all([
-    supabase
-      .from("finance_rows")
-      .select("date, account, amount, type")
-      .eq("report_id", reportId)
-      .eq("user_id", user.id)
-      .order("date", { ascending: true }),
+  const [{ rows: financeRows }, { data: allReports }] = await Promise.all([
+    FetchReportRows(supabase, reportId, user.id),
     supabase
       .from("reports")
       .select("id, name, created_at")
@@ -39,7 +34,6 @@ export default async function ReportDashboardPage({
       .order("created_at", { ascending: false }),
   ]);
 
-  const financeRows = (rows ?? []) as FinanceRow[];
   const otherReports = (allReports ?? []) as { id: string; name: string; created_at: string }[];
 
   const uploadDate = FormatDate(report.created_at);
